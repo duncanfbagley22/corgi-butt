@@ -15,8 +15,8 @@ import CardInfo from "@/components/v2/ui/cards/CardInfo";
 import CardText from "@/components/v2/ui/cards/CardText";
 import FloatingActionButton from "@/components/v2/ui/buttons/FloatingActionButton";
 import ProfileSidebar from "@/components/v2/ui/modals/ProfileSideBar";
-import { SquarePen, User, Plus, House } from "lucide-react";
-import { getMultipleAreaStatuses, type AreaStatus } from "@/utils/areastatus";
+import { SquarePen, User, Plus, House, Star } from "lucide-react";
+import { getMultipleAreaOverviews, type AreaStatus } from "@/utils/areastatus";
 
 import * as CustomIcons from "@/components/icons/custom/area-icons";
 import { AREA_ICONS } from "@/utils/iconConfig";
@@ -61,6 +61,9 @@ export default function RoomPage() {
   const [userId, setUserId] = useState<string>("");
   const [areaStatuses, setAreaStatuses] = useState<Map<string, AreaStatus>>(
     new Map()
+  );
+  const [fullyCompleteAreas, setFullyCompleteAreas] = useState<Set<string>>(
+    new Set()
   );
   const [editingArea, setEditingArea] = useState<{
     id: string;
@@ -131,8 +134,15 @@ useEffect(() => {
       // Fetch statuses immediately after setting areas
       if (areasData && areasData.length > 0) {
         const areaIds = areasData.map((area) => area.id);
-        const statuses = await getMultipleAreaStatuses(areaIds);
+        const overviews = await getMultipleAreaOverviews(areaIds);
+        const statuses = new Map<string, AreaStatus>();
+        const perfect = new Set<string>();
+        overviews.forEach((o, id) => {
+          statuses.set(id, o.status);
+          if (o.fullyComplete) perfect.add(id);
+        });
         setAreaStatuses(statuses);
+        setFullyCompleteAreas(perfect);
       }
     }
 
@@ -444,6 +454,7 @@ useEffect(() => {
                     const IconComponent = getIconComponent(area.icon);
                     const areaStatus = areaStatuses.get(area.id) || "neutral";
                     const bgColor = getAreaStatusColor(areaStatus);
+                    const isPerfect = fullyCompleteAreas.has(area.id);
 
                     return (
                       <CardContainer
@@ -466,6 +477,17 @@ useEffect(() => {
                             </div>
                           }
                           bgColor={bgColor}
+                          badge={
+                            isPerfect ? (
+                              <Star
+                                size={22}
+                                fill={theme.colors.cardGold}
+                                color={theme.colors.cardGold}
+                                className="drop-shadow"
+                                aria-label="All tasks complete"
+                              />
+                            ) : undefined
+                          }
                         />
                         <CardText text={area.name} />
                       </CardContainer>

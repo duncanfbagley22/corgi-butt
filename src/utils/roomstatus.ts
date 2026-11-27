@@ -1,6 +1,10 @@
 // roomStatus.ts
 import { supabase } from "@/lib/supabase/supabase";
-import { getAreaStatusFromTasks, type AreaStatus } from "./areastatus";
+import {
+  getAreaStatusFromTasks,
+  isAreaFullyComplete,
+  type AreaStatus,
+} from "./areastatus";
 import type { TaskStatus } from "./taskstatus";
 
 // Define possible room status values
@@ -145,6 +149,18 @@ export function getRoomStatusFromAreas(
   customThresholds?: RoomStatusThresholds
 ): RoomStatus {
   return calculateRoomStatus(areas, customThresholds);
+}
+
+/**
+ * True when the room has at least one task and every area that has tasks is
+ * fully complete. Empty areas are ignored.
+ */
+export function isRoomFullyComplete(areas: AreaWithTasks[]): boolean {
+  const populated = areas.filter((a) => a.tasks && a.tasks.length > 0);
+  return (
+    populated.length > 0 &&
+    populated.every((a) => isAreaFullyComplete(a.tasks))
+  );
 }
 
 /**

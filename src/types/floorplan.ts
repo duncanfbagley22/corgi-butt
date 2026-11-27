@@ -41,6 +41,7 @@ export type RoomData = {
   icon?: string
   size?: string
   status?: string
+  fullyComplete?: boolean
   left_percent: number
   top_percent: number
   width_percent: number

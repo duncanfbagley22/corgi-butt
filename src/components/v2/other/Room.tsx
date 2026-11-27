@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Rnd } from 'react-rnd'
-import { X } from 'lucide-react'
+import { X, Star } from 'lucide-react'
 import type { Area } from '@/types/floorplan'
 import { getIconComponent } from '@/lib/getIconComponent'
 import { theme } from "../../../../config/theme";
-import { getRoomStatusFromAreas, type RoomStatus } from '@/utils/roomstatus'
+import { getRoomStatusFromAreas, isRoomFullyComplete, type RoomStatus } from '@/utils/roomstatus'
 
 interface RoomProps {
   id: string
@@ -54,7 +54,7 @@ export default function Room({
   const containerRef = useRef<HTMLElement | null>(null)
   const roomRef = useRef<HTMLDivElement>(null)
 
-  const statusInfo = useMemo(() => {
+  const { status: statusInfo, fullyComplete } = useMemo(() => {
     const areasWithTasks = areas.map(area => ({
       id: area.id,
       name: area.name,
@@ -67,7 +67,10 @@ export default function Room({
         forced_completion_status: task.forced_completion_status as "soon" | "due" | "overdue" | null || null,
       }))
     }))
-    return getRoomStatusFromAreas(areasWithTasks)
+    return {
+      status: getRoomStatusFromAreas(areasWithTasks),
+      fullyComplete: isRoomFullyComplete(areasWithTasks),
+    }
   }, [areas, id])
 
   const IconComponent = icon ? getIconComponent(icon, 'room') : undefined
@@ -141,6 +144,7 @@ export default function Room({
   const fontSize = Math.max(10, Math.min(minDimension * 0.15, 24))
   const deleteButtonSize = Math.max(24, Math.min(minDimension * 0.2, 40))
   const deleteIconSize = Math.max(14, Math.min(minDimension * 0.12, 24))
+  const starSize = Math.max(16, Math.min(minDimension * 0.18, 32))
   
   // Calculate padding to ensure text doesn't overflow
   const horizontalPadding = Math.max(8, effectiveWidth * 0.05)
@@ -218,6 +222,20 @@ export default function Room({
           {name}
         </div>
         
+        {fullyComplete && statusInfo === 'complete' && (
+          <Star
+            aria-label="All tasks complete"
+            size={starSize}
+            fill={theme.colors.cardGold}
+            color={theme.colors.cardGold}
+            className="absolute drop-shadow pointer-events-none"
+            style={{
+              top: `${Math.max(6, minDimension * 0.08)}px`,
+              left: `${Math.max(6, minDimension * 0.08)}px`,
+            }}
+          />
+        )}
+
         {editMode && onDelete && (
           <button
             onClick={(e) => {

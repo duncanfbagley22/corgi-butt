@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId } from "react";
+import React, { useId, useState } from "react";
 import { clsx } from "clsx";
 
 interface FrequencyOption {
@@ -14,6 +14,9 @@ label?: React.ReactNode;
   onChange?: (value: number) => void;
   options?: FrequencyOption[];
   disabled?: boolean;
+  allowCustom?: boolean;
+  minDays?: number;
+  maxDays?: number;
   focusRingColor?: string;
   backgroundColor?: string;
   width?: string;
@@ -34,17 +37,44 @@ export default function FrequencySelector({
   onChange,
   options = DEFAULT_OPTIONS,
   disabled = false,
+  allowCustom = true,
+  minDays = 1,
+  maxDays = 90,
   focusRingColor = "#2563eb",
   width = "100%",
   className,
 }: FrequencySelectorProps) {
   const generatedId = useId();
+  const [customMode, setCustomMode] = useState(false);
+  const isCustomValue = !options.some((opt) => opt.value === value);
+  const showCustom = allowCustom && (customMode || isCustomValue);
   const selectedIndex = options.findIndex((opt) => opt.value === value);
   const currentIndex = selectedIndex >= 0 ? selectedIndex : 0;
 
   const handleChange = (optionValue: number) => {
     if (!disabled) {
       onChange?.(optionValue);
+    }
+  };
+
+  const handleCustomChange = (n: number) => {
+    if (disabled || Number.isNaN(n)) return;
+    onChange?.(Math.min(maxDays, Math.max(minDays, Math.round(n))));
+  };
+
+  const toggleCustom = () => {
+    if (disabled) return;
+    if (showCustom) {
+      setCustomMode(false);
+      if (isCustomValue) {
+        // Snap to the nearest preset so the segmented switch matches the value
+        const nearest = options.reduce((a, b) =>
+          Math.abs(b.value - value) < Math.abs(a.value - value) ? b : a
+        );
+        onChange?.(nearest.value);
+      }
+    } else {
+      setCustomMode(true);
     }
   };
 
@@ -66,6 +96,7 @@ export default function FrequencySelector({
       )}
 
       {/* Switch Container */}
+      {!showCustom ? (
       <div
         className={clsx(
           "relative flex items-center rounded-full border-2 h-12 overflow-hidden bg-white",
@@ -122,6 +153,63 @@ export default function FrequencySelector({
           );
         })}
       </div>
+      ) : (
+        /* Custom: number line (days) */
+        <div
+          className={clsx(
+            "flex items-center gap-3 rounded-full border-2 h-12 px-2 bg-white",
+            disabled && "opacity-50 cursor-not-allowed"
+          )}
+          style={{ borderColor: focusRingColor }}
+        >
+          <button
+            type="button"
+            aria-label="Decrease days"
+            disabled={disabled || value <= minDays}
+            onClick={() => handleCustomChange(value - 1)}
+            className="w-8 h-8 rounded-full text-lg font-bold text-white disabled:opacity-40"
+            style={{ backgroundColor: focusRingColor }}
+          >
+            -
+          </button>
+          <input
+            type="range"
+            aria-label="Frequency in days"
+            min={minDays}
+            max={maxDays}
+            step={1}
+            value={value}
+            disabled={disabled}
+            onChange={(e) => handleCustomChange(Number(e.target.value))}
+            className="flex-1"
+            style={{ accentColor: focusRingColor }}
+          />
+          <button
+            type="button"
+            aria-label="Increase days"
+            disabled={disabled || value >= maxDays}
+            onClick={() => handleCustomChange(value + 1)}
+            className="w-8 h-8 rounded-full text-lg font-bold text-white disabled:opacity-40"
+            style={{ backgroundColor: focusRingColor }}
+          >
+            +
+          </button>
+          <span className="min-w-[4.5rem] text-center text-sm font-bold text-black">
+            {value} {value === 1 ? "day" : "days"}
+          </span>
+        </div>
+      )}
+
+      {allowCustom && (
+        <button
+          type="button"
+          onClick={toggleCustom}
+          disabled={disabled}
+          className="self-start text-xs font-medium text-white underline disabled:opacity-50"
+        >
+          {showCustom ? "Use presets" : "Custom days"}
+        </button>
+      )}
     </div>
   );
 }

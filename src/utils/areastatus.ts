@@ -141,6 +141,17 @@ export function getAreaStatusFromTasks(
 }
 
 /**
+ * True when the area has at least one task and every task is in the
+ * "complete" state (forced-incomplete and never-completed tasks do not count).
+ */
+export function isAreaFullyComplete(tasks: TaskData[]): boolean {
+  return (
+    tasks.length > 0 &&
+    tasks.every((task) => getTaskStatusFromData(task) === "complete")
+  );
+}
+
+/**
  * Get status for multiple areas at once
  */
 export async function getMultipleAreaStatuses(
@@ -192,6 +203,61 @@ export async function getMultipleAreaStatuses(
   } catch (error) {
     console.error("Exception in getMultipleAreaStatuses:", error);
     return statusMap;
+  }
+}
+
+/**
+ * Status plus "fully complete" flag for an area
+ */
+export interface AreaOverview {
+  status: AreaStatus;
+  fullyComplete: boolean;
+}
+
+/**
+ * Get status and fully-complete flag for multiple areas with a single query
+ */
+export async function getMultipleAreaOverviews(
+  areaIds: string[],
+  customThresholds?: AreaStatusThresholds
+): Promise<Map<string, AreaOverview>> {
+  const overviewMap = new Map<string, AreaOverview>();
+
+  if (!areaIds || areaIds.length === 0) {
+    return overviewMap;
+  }
+
+  try {
+    const { data: tasks, error } = await supabase
+      .from("tasks")
+      .select("id, area_id, last_completed, frequency, forced_marked_incomplete, forced_completion_status")
+      .in("area_id", areaIds);
+
+    if (error) {
+      console.error("Error fetching tasks for area overviews:", error);
+      return overviewMap;
+    }
+
+    const tasksByArea = new Map<string, TaskData[]>();
+    ((tasks || []) as TaskData[]).forEach((task) => {
+      if (!task.area_id) return;
+      const list = tasksByArea.get(task.area_id) ?? [];
+      list.push(task);
+      tasksByArea.set(task.area_id, list);
+    });
+
+    areaIds.forEach((areaId) => {
+      const areaTasks = tasksByArea.get(areaId) || [];
+      overviewMap.set(areaId, {
+        status: calculateAreaStatus(areaTasks, customThresholds),
+        fullyComplete: isAreaFullyComplete(areaTasks),
+      });
+    });
+
+    return overviewMap;
+  } catch (error) {
+    console.error("Exception in getMultipleAreaOverviews:", error);
+    return overviewMap;
   }
 }
 

@@ -10,6 +10,7 @@ interface CardInfoProps {
   showBack?: boolean
   className?: string
   bgColor?: string // <-- NEW
+  badge?: React.ReactNode // optional corner badge (top-left)
 }
 
 export default function CardInfo({
@@ -18,6 +19,7 @@ export default function CardInfo({
   showBack = false,
   className,
   bgColor = '#FFFFFF', // <-- default to white
+  badge,
 }: CardInfoProps) {
   return (
     <div
@@ -36,6 +38,7 @@ export default function CardInfo({
           {frontContent}
         </div>
       )}
+      {badge && <div className="absolute top-2 left-2 z-10">{badge}</div>}
     </div>
   )
 }

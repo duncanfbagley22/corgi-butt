@@ -17,7 +17,11 @@ import FloatingActionButton from "@/components/v2/ui/buttons/FloatingActionButto
 import ProfileSidebar from "@/components/v2/ui/modals/ProfileSideBar";
 import Modal from "@/components/v2/ui/modals/Modal";
 import Floorplan from "@/components/v2/other/Floorplan";
-import { getRoomStatusFromAreas, type RoomStatus } from "@/utils/roomstatus";
+import {
+  getRoomStatusFromAreas,
+  isRoomFullyComplete,
+  type RoomStatus,
+} from "@/utils/roomstatus";
 import RoomGrid from "@/components/v2/other/RoomGrid";
 
 import {
@@ -27,6 +31,7 @@ import {
   LayoutGrid,
   Plus,
   ListTodo,
+  Star,
 } from "lucide-react";
 
 import { RoomData } from "@/types/floorplan";
@@ -120,9 +125,11 @@ export default function DashboardPage() {
       } else {
         const roomsWithStatus = (data || []).map((room) => {
           const status = getRoomStatusFromAreas(room.areas || []);
+          const fullyComplete = isRoomFullyComplete(room.areas || []);
           return {
             ...room,
             status,
+            fullyComplete,
           };
         });
         setRooms(roomsWithStatus);
@@ -544,6 +551,17 @@ export default function DashboardPage() {
                               </div>
                             }
                             bgColor={bgColor}
+                            badge={
+                              room.fullyComplete && room.status === "complete" ? (
+                                <Star
+                                  size={22}
+                                  fill={theme.colors.cardGold}
+                                  color={theme.colors.cardGold}
+                                  className="drop-shadow"
+                                  aria-label="All tasks complete"
+                                />
+                              ) : undefined
+                            }
                           />
                           <CardText text={room.name} />
                         </CardContainer>

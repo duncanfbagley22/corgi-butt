@@ -9,6 +9,7 @@ export const theme = {
     cardDarkRed: '#A4161A',
     cardGreen: '#42B94A',
     cardYellow: '#F8C764',
+    cardGold: '#F5B301',
     cardBlue: '#264653',
     cardWhite: '#FFFFFF',
     cardGrey: '#6C757D',

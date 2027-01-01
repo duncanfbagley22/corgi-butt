@@ -32,6 +32,22 @@ export interface TaskData {
   forced_completion_status?: TaskStatus | null;
 }
 
+// The calendar date of an instant in a time zone, as a local Date.
+// Without a zone, uses the machine's own (the browser in the app).
+function calendarDate(date: Date, timeZone?: string): Date {
+  if (!timeZone) return date;
+  const [year, month, day] = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  })
+    .format(date)
+    .split("-")
+    .map(Number);
+  return new Date(year, month - 1, day);
+}
+
 /**
  * Calculate the number of days between two dates
  */
@@ -103,7 +119,8 @@ export interface DetailedStatus {
 
 export function getDetailedTaskStatus(
   task: TaskData,
-  customThresholds?: StatusThresholds
+  customThresholds?: StatusThresholds,
+  timeZone?: string
 ): DetailedStatus {
   const thresholds = customThresholds || DEFAULT_THRESHOLDS;
 
@@ -126,8 +143,8 @@ export function getDetailedTaskStatus(
   }
 
   const daysSinceCompletion = daysBetween(
-    new Date(task.last_completed),
-    new Date()
+    calendarDate(new Date(task.last_completed), timeZone),
+    calendarDate(new Date(), timeZone)
   );
   const percentageElapsed = (daysSinceCompletion / task.frequency) * 100;
   const daysUntilDue = task.frequency - daysSinceCompletion;
